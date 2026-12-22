@@ -3,11 +3,12 @@ import { Inter } from "next/font/google";
 import "./globals.css";
 import { Toaster } from "react-hot-toast";
 
-const inter = Inter({ subsets: ["latin"] });
+const inter = Inter({ subsets: ["latin"], variable: "--font-inter" });
 
 export const metadata: Metadata = {
-  title: "PixelMart",
-  description: "PixelMart E-Commerce Platform",
+  title: "PixelMart — Premium Digital Assets for Creators",
+  description:
+    "Discover templates, UI kits, e-books, graphics, and source code from independent creators. Buy once, download instantly.",
 };
 
 export default function RootLayout({

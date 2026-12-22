@@ -2,13 +2,17 @@
 
 import Link from "next/link";
 import { motion } from "framer-motion";
-import { Star, ArrowUpRight } from "lucide-react";
+import { ArrowUpRight, Star } from "lucide-react";
 import type { ProductView } from "@/lib/home-api";
+
+export type ProductCardVariant = "default" | "spotlight" | "wide" | "compact";
 
 interface ProductCardProps {
   product: ProductView;
   badge?: string;
   showSales?: boolean;
+  variant?: ProductCardVariant;
+  className?: string;
 }
 
 export function formatPrice(value?: number | null): string {
@@ -16,7 +20,34 @@ export function formatPrice(value?: number | null): string {
   return `$${value % 1 === 0 ? value.toFixed(0) : value.toFixed(2)}`;
 }
 
-export function ProductCard({ product, badge, showSales = false }: ProductCardProps) {
+function RatingStars({ rating, count, compact = false }: { rating: number; count?: number; compact?: boolean }) {
+  return (
+    <div className="flex shrink-0 items-center gap-1.5" aria-label={`${rating.toFixed(1)} out of 5 stars`}>
+      <div className="flex items-center gap-0.5">
+        {Array.from({ length: 5 }).map((_, i) => (
+          <Star
+            key={i}
+            className={`${compact ? "h-3 w-3" : "h-3.5 w-3.5"} ${
+              i < Math.round(rating) ? "fill-amber-400 text-amber-400" : "text-slate-600"
+            }`}
+          />
+        ))}
+      </div>
+      <span className="text-xs font-semibold text-amber-200">{rating.toFixed(1)}</span>
+      {typeof count === "number" && !compact && (
+        <span className="text-[11px] text-slate-500">({count})</span>
+      )}
+    </div>
+  );
+}
+
+export function ProductCard({
+  product,
+  badge,
+  showSales = false,
+  variant = "default",
+  className = "",
+}: ProductCardProps) {
   const hasDiscount =
     typeof product.discountPrice === "number" &&
     product.discountPrice < product.regularPrice;
@@ -26,76 +57,124 @@ export function ProductCard({ product, badge, showSales = false }: ProductCardPr
     : 0;
   const rating = Number(product.averageRating || 0);
   const detailsHref = `/products/${product._id}`;
+  const isSpotlight = variant === "spotlight";
+  const isWide = variant === "wide";
+  const isCompact = variant === "compact";
 
   return (
     <motion.article
-      whileHover={{ y: -5 }}
-      transition={{ duration: 0.22, ease: "easeOut" }}
-      className="group flex h-full flex-col overflow-hidden rounded-xl border border-gray-200 bg-white shadow-sm hover:shadow-lg"
+      layout
+      whileHover={{ y: -8 }}
+      transition={{ duration: 0.28, ease: [0.22, 1, 0.36, 1] }}
+      className={`glass-card glass-glow group relative flex h-full overflow-hidden rounded-3xl ${
+        isWide ? "flex-col lg:flex-row" : "flex-col"
+      } ${className}`}
     >
-      <div className="relative aspect-[4/3] overflow-hidden bg-gray-100">
+      <div
+        className={`relative overflow-hidden bg-gradient-to-br from-violet-500/20 via-fuchsia-500/10 to-cyan-500/20 ${
+          isWide
+            ? "aspect-[16/10] lg:aspect-auto lg:w-[44%] lg:shrink-0"
+            : isSpotlight
+              ? "aspect-[16/10] lg:aspect-auto lg:flex-1 lg:min-h-[240px]"
+              : isCompact
+                ? "aspect-[16/11]"
+                : "aspect-[4/3]"
+        }`}
+      >
         <img
           src={product.thumbnail}
           alt={product.name}
           loading="lazy"
-          className="h-full w-full object-cover transition-transform duration-300 group-hover:scale-105"
+          className="h-full w-full object-cover transition-transform duration-700 ease-out group-hover:scale-110"
         />
-        <div className="absolute left-3 top-3 flex flex-wrap gap-1.5">
+        <div className="pointer-events-none absolute inset-0 bg-gradient-to-t from-[#070716]/85 via-[#070716]/10 to-transparent" />
+
+        <div className="absolute left-3.5 top-3.5 flex flex-wrap gap-1.5 sm:left-4 sm:top-4">
+          <span className="rounded-full border border-white/15 bg-[#0a0a1c]/65 px-3 py-1 text-[10px] font-semibold uppercase tracking-widest text-violet-200 backdrop-blur-md">
+            {product.categoryName}
+          </span>
           {badge && (
-            <span className="rounded-full bg-indigo-600 px-2.5 py-1 text-xs font-semibold text-white shadow-sm">
+            <span className="gradient-cta rounded-full px-3 py-1 text-[10px] font-bold uppercase tracking-wider text-white">
               {badge}
             </span>
           )}
           {hasDiscount && (
-            <span className="rounded-full bg-emerald-600 px-2.5 py-1 text-xs font-semibold text-white shadow-sm">
+            <span className="rounded-full border border-cyan-300/30 bg-cyan-400/15 px-2.5 py-1 text-[10px] font-bold text-cyan-200 backdrop-blur-md">
               -{discountPercent}%
             </span>
           )}
         </div>
+
+        {isSpotlight && (
+          <div className="absolute bottom-4 left-4 right-4 hidden lg:block">
+            <p className="line-clamp-2 text-2xl font-extrabold leading-tight text-white drop-shadow-lg">
+              {product.name}
+            </p>
+          </div>
+        )}
       </div>
 
-      <div className="flex flex-1 flex-col p-4">
-        <div className="flex items-center justify-between gap-2 text-xs text-gray-500">
-          <span className="truncate font-medium uppercase tracking-wide text-indigo-600">
-            {product.categoryName}
-          </span>
-          <span className="flex shrink-0 items-center gap-1 text-amber-500">
-            <Star className="h-3.5 w-3.5 fill-amber-400" />
-            <span className="font-semibold text-gray-800">{rating.toFixed(1)}</span>
-            {typeof product.ratingCount === "number" && (
-              <span className="text-gray-400">({product.ratingCount})</span>
-            )}
-          </span>
+      <div
+        className={`flex flex-1 flex-col ${
+          isSpotlight ? "p-5 sm:p-7" : isCompact ? "p-4" : "p-5"
+        }`}
+      >
+        <div className="flex flex-wrap items-center justify-between gap-2">
+          <RatingStars rating={rating} count={product.ratingCount} compact={isCompact} />
+          {showSales && typeof product.totalSales === "number" && (
+            <span className="rounded-full border border-white/10 bg-white/5 px-2.5 py-0.5 text-[11px] font-medium text-slate-300">
+              {product.totalSales} sales
+            </span>
+          )}
         </div>
 
-        <h3 className="mt-2 line-clamp-2 text-base font-semibold text-gray-900">
+        <h3
+          className={`mt-3 line-clamp-2 font-bold tracking-tight text-white ${
+            isSpotlight
+              ? "text-xl lg:hidden"
+              : isCompact
+                ? "text-base"
+                : isWide
+                  ? "text-xl sm:text-2xl"
+                  : "text-lg"
+          }`}
+        >
           {product.name}
         </h3>
 
-        <p className="mt-1 text-xs text-gray-500">
-          by <span className="font-medium text-gray-700">{product.sellerName}</span>
+        <p className="mt-1.5 text-xs text-slate-400">
+          by <span className="font-medium text-slate-200">{product.sellerName}</span>
         </p>
 
-        {showSales && typeof product.totalSales === "number" && (
-          <p className="mt-1 text-xs text-gray-500">{product.totalSales} sales</p>
+        {(isSpotlight || isWide) && product.shortDescription && (
+          <p className="mt-3 line-clamp-2 text-sm leading-relaxed text-slate-400">
+            {product.shortDescription}
+          </p>
         )}
 
-        <div className="mt-auto flex items-end justify-between gap-2 pt-4">
-          <div className="flex flex-wrap items-baseline gap-2">
-            <span className="text-lg font-bold text-gray-900">{formatPrice(displayPrice)}</span>
+        <div className="mt-auto flex flex-wrap items-end justify-between gap-3 pt-5">
+          <div className="flex items-baseline gap-2">
+            <span
+              className={`font-extrabold text-white ${
+                isSpotlight || isWide ? "text-2xl" : "text-xl"
+              }`}
+            >
+              {formatPrice(displayPrice)}
+            </span>
             {hasDiscount && (
-              <span className="text-sm text-gray-400 line-through">
+              <span className="text-sm text-slate-500 line-through">
                 {formatPrice(product.regularPrice)}
               </span>
             )}
           </div>
-          <motion.div whileHover={{ scale: 1.03 }} whileTap={{ scale: 0.97 }}>
+
+          <motion.div whileHover={{ scale: 1.04 }} whileTap={{ scale: 0.96 }}>
             <Link
               href={detailsHref}
-              className="inline-flex items-center gap-1 rounded-lg bg-indigo-600 px-3 py-1.5 text-xs font-semibold text-white transition-colors hover:bg-indigo-700"
+              className="inline-flex items-center gap-1.5 rounded-xl border border-violet-400/35 bg-violet-500/15 px-3.5 py-2 text-xs font-semibold text-violet-100 transition-colors hover:border-cyan-300/45 hover:bg-violet-500/25"
             >
               View Details
-              <ArrowUpRight className="h-3.5 w-3.5" />
+              <ArrowUpRight className="h-3.5 w-3.5 text-cyan-300" />
             </Link>
           </motion.div>
         </div>
@@ -104,17 +183,26 @@ export function ProductCard({ product, badge, showSales = false }: ProductCardPr
   );
 }
 
-export function ProductCardSkeleton() {
+export function ProductCardSkeleton({ variant = "default" }: { variant?: ProductCardVariant }) {
+  const isWide = variant === "wide";
   return (
-    <div className="flex h-full flex-col overflow-hidden rounded-xl border border-gray-200 bg-white shadow-sm">
-      <div className="aspect-[4/3] animate-pulse bg-gray-200" />
-      <div className="space-y-3 p-4">
-        <div className="h-3 w-24 animate-pulse rounded bg-gray-200" />
-        <div className="h-5 w-full animate-pulse rounded bg-gray-200" />
-        <div className="h-3 w-32 animate-pulse rounded bg-gray-200" />
-        <div className="flex justify-between pt-3">
-          <div className="h-6 w-16 animate-pulse rounded bg-gray-200" />
-          <div className="h-7 w-24 animate-pulse rounded bg-gray-200" />
+    <div
+      className={`glass-card flex h-full overflow-hidden rounded-3xl ${
+        isWide ? "flex-col lg:flex-row" : "flex-col"
+      }`}
+    >
+      <div
+        className={`animate-pulse bg-white/[0.06] ${
+          isWide ? "aspect-[16/10] lg:aspect-auto lg:w-[44%]" : "aspect-[4/3]"
+        }`}
+      />
+      <div className="flex flex-1 flex-col gap-3 p-5">
+        <div className="h-3 w-28 animate-pulse rounded-full bg-white/10" />
+        <div className="h-5 w-4/5 animate-pulse rounded-lg bg-white/10" />
+        <div className="h-3 w-32 animate-pulse rounded-full bg-white/[0.07]" />
+        <div className="mt-auto flex items-center justify-between pt-5">
+          <div className="h-7 w-16 animate-pulse rounded-lg bg-white/10" />
+          <div className="h-9 w-28 animate-pulse rounded-xl bg-white/10" />
         </div>
       </div>
     </div>

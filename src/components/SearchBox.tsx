@@ -3,7 +3,7 @@
 import { useState, type FormEvent } from "react";
 import { useRouter } from "next/navigation";
 import { motion } from "framer-motion";
-import { Search } from "lucide-react";
+import { Search, ArrowRight } from "lucide-react";
 
 interface SearchBoxProps {
   placeholder?: string;
@@ -27,25 +27,26 @@ export function SearchBox({
 
   return (
     <form onSubmit={handleSubmit} className={`flex w-full ${className}`}>
-      <div className="relative flex-1">
-        <Search className="pointer-events-none absolute left-4 top-1/2 h-5 w-5 -translate-y-1/2 text-gray-400" />
+      <div className="glass-card-strong flex w-full items-center gap-2 rounded-2xl p-1.5 shadow-2xl shadow-black/40 transition-colors focus-within:border-violet-400/50 focus-within:shadow-violet-500/20">
+        <Search className="ml-3 h-5 w-5 shrink-0 text-violet-300/80" />
         <input
           type="search"
           value={query}
           onChange={(e) => setQuery(e.target.value)}
           placeholder={placeholder}
           aria-label="Search digital products"
-          className="w-full rounded-l-xl border border-gray-300 bg-white py-3.5 pl-12 pr-4 text-sm text-gray-900 placeholder-gray-400 shadow-sm focus:border-indigo-500 focus:outline-none focus:ring-2 focus:ring-indigo-200"
+          className="min-w-0 flex-1 bg-transparent py-3 text-sm text-white placeholder-slate-400 focus:outline-none sm:text-base"
         />
+        <motion.button
+          type="submit"
+          whileHover={{ scale: 1.03 }}
+          whileTap={{ scale: 0.97 }}
+          className="gradient-cta inline-flex shrink-0 items-center gap-2 rounded-xl px-4 py-3 text-sm font-semibold text-white sm:px-6"
+        >
+          <span className="hidden sm:inline">Search</span>
+          <ArrowRight className="h-4 w-4" />
+        </motion.button>
       </div>
-      <motion.button
-        type="submit"
-        whileHover={{ scale: 1.02 }}
-        whileTap={{ scale: 0.98 }}
-        className="rounded-r-xl bg-indigo-600 px-6 text-sm font-semibold text-white shadow-sm transition-colors hover:bg-indigo-700"
-      >
-        Search
-      </motion.button>
     </form>
   );
 }

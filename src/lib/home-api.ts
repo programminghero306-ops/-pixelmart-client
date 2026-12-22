@@ -20,6 +20,7 @@ export interface ApiProduct {
 
 export interface ProductView extends ApiProduct {
   categoryName: string;
+  categorySlug?: string;
   sellerName: string;
 }
 
@@ -46,6 +47,14 @@ export interface Category {
   _id: string;
   name: string;
   slug: string;
+  description?: string;
+  isActive?: boolean;
+}
+
+export interface HomeStats {
+  products: number;
+  creators: number;
+  categories: number;
 }
 
 export interface HomeData {
@@ -55,6 +64,7 @@ export interface HomeData {
   creators: FeaturedCreator[];
   reviews: FeaturedReview[];
   categories: Category[];
+  stats: HomeStats;
 }
 
 const API_BASE = (process.env.NEXT_PUBLIC_API_URL || "http://localhost:5000").replace(/\/$/, "");
@@ -77,6 +87,19 @@ async function fetchApiList<T>(path: string): Promise<T[]> {
   }
 }
 
+async function fetchApiTotal(path: string): Promise<number> {
+  try {
+    const res = await fetch(apiUrl(path), { cache: "no-store" });
+    if (!res.ok) return 0;
+    const body = (await res.json()) as { meta?: { total?: unknown } };
+    const total = Number(body.meta?.total);
+    return Number.isFinite(total) && total >= 0 ? total : 0;
+  } catch (err) {
+    console.error(`Failed to fetch ${path}:`, err);
+    return 0;
+  }
+}
+
 function categoryId(value: ApiProduct["category"]): string {
   if (typeof value === "string") return value;
   if (value && typeof value === "object" && value._id) return value._id;
@@ -86,33 +109,42 @@ function categoryId(value: ApiProduct["category"]): string {
 function prettySellerName(sellerId?: string): string {
   if (!sellerId) return "PixelMart Creator";
   const cleaned = sellerId.replace(/^demo-seller-/, "").replace(/[-_]+/g, " ");
-  return cleaned
-    .split(" ")
-    .filter(Boolean)
-    .map((part) => part.charAt(0).toUpperCase() + part.slice(1))
-    .join(" ") || "PixelMart Creator";
+  return (
+    cleaned
+      .split(" ")
+      .filter(Boolean)
+      .map((part) => part.charAt(0).toUpperCase() + part.slice(1))
+      .join(" ") || "PixelMart Creator"
+  );
 }
 
 export async function fetchHomeData(): Promise<HomeData> {
-  const [featuredRaw, trendingRaw, recentRaw, creators, reviews, categories] = await Promise.all([
-    fetchApiList<ApiProduct>("/products/featured"),
-    fetchApiList<ApiProduct>("/products/trending"),
-    fetchApiList<ApiProduct>("/products?sort=newest&limit=4"),
-    fetchApiList<FeaturedCreator>("/creators/featured"),
-    fetchApiList<FeaturedReview>("/reviews/featured"),
-    fetchApiList<Category>("/categories"),
-  ]);
+  const [featuredRaw, trendingRaw, recentRaw, creators, reviews, categories, productTotal] =
+    await Promise.all([
+      fetchApiList<ApiProduct>("/products/featured"),
+      fetchApiList<ApiProduct>("/products/trending"),
+      fetchApiList<ApiProduct>("/products?sort=newest&limit=4"),
+      fetchApiList<FeaturedCreator>("/creators/featured"),
+      fetchApiList<FeaturedReview>("/reviews/featured"),
+      fetchApiList<Category>("/categories"),
+      fetchApiTotal("/products?limit=1"),
+    ]);
 
-  const categoryNames = new Map(categories.map((c) => [c._id, c.name]));
+  const activeCategories = categories.filter((c) => c.isActive !== false);
+  const categoryNames = new Map(activeCategories.map((c) => [c._id, c.name]));
+  const categorySlugs = new Map(activeCategories.map((c) => [c._id, c.slug]));
   const creatorNames = new Map(creators.map((c) => [c.userId, c.name]));
 
   const decorate = (product: ApiProduct): ProductView => {
     const inlineCategory =
       typeof product.category === "object" && product.category?.name ? product.category.name : undefined;
+    const inlineSlug =
+      typeof product.category === "object" && product.category?.slug ? product.category.slug : undefined;
+    const key = categoryId(product.category);
     return {
       ...product,
-      categoryName:
-        inlineCategory || categoryNames.get(categoryId(product.category)) || "Digital Asset",
+      categoryName: inlineCategory || categoryNames.get(key) || "Digital Asset",
+      categorySlug: inlineSlug || categorySlugs.get(key),
       sellerName:
         product.seller?.name ||
         (product.sellerId ? creatorNames.get(product.sellerId) : undefined) ||
@@ -126,6 +158,11 @@ export async function fetchHomeData(): Promise<HomeData> {
     recentlyAdded: recentRaw.slice(0, 4).map(decorate),
     creators,
     reviews,
-    categories,
+    categories: activeCategories,
+    stats: {
+      products: productTotal,
+      creators: creators.length,
+      categories: activeCategories.length,
+    },
   };
 }
