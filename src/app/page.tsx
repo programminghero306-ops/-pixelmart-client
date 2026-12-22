@@ -362,9 +362,11 @@ function ReviewCard({ review }: { review: FeaturedReview }) {
 export default function HomePage() {
   const [data, setData] = useState<HomeData | null>(null);
   const [loading, setLoading] = useState(true);
+  const [reloadKey, setReloadKey] = useState(0);
 
   useEffect(() => {
     let active = true;
+    setLoading(true);
     fetchHomeData()
       .then((result) => {
         if (active) setData(result);
@@ -375,7 +377,7 @@ export default function HomePage() {
     return () => {
       active = false;
     };
-  }, []);
+  }, [reloadKey]);
 
   const allProducts = useMemo(
     () => [...(data?.featured || []), ...(data?.trending || []), ...(data?.recentlyAdded || [])],
@@ -400,6 +402,23 @@ export default function HomePage() {
       >
         <AmbientBackground />
         <Navbar />
+
+        {!loading && data?.error && (
+          <div className="mx-auto max-w-7xl px-4 pt-6 sm:px-6 lg:px-8">
+            <div className="glass-card flex flex-wrap items-center justify-between gap-3 rounded-2xl border-amber-400/30 px-5 py-3 text-sm text-amber-200">
+              <span>Some live data could not be loaded from the PixelMart API.</span>
+              <motion.button
+                type="button"
+                whileHover={{ scale: 1.04 }}
+                whileTap={{ scale: 0.96 }}
+                onClick={() => setReloadKey((k) => k + 1)}
+                className="rounded-xl border border-amber-300/40 bg-amber-400/10 px-3 py-1.5 text-xs font-semibold text-amber-100 hover:bg-amber-400/20"
+              >
+                Retry
+              </motion.button>
+            </div>
+          </div>
+        )}
 
         {/* 1. Hero */}
         <section className="relative">

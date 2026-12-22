@@ -65,39 +65,51 @@ export interface HomeData {
   reviews: FeaturedReview[];
   categories: Category[];
   stats: HomeStats;
+  error?: boolean;
 }
 
-const API_BASE = (process.env.NEXT_PUBLIC_API_URL || "http://localhost:5000").replace(/\/$/, "");
-const API_V1 = `${API_BASE}/api/v1`;
+// Same-origin proxy to `${NEXT_PUBLIC_API_URL}/api/v1/*` so browser CORS rules
+// cannot block the home page when it is opened from a non-CLIENT_URL origin.
+const PROXY_BASE = "/api/home";
 
 export function apiUrl(path: string) {
-  const clean = path.startsWith("/") ? path : `/${path}`;
-  return `${API_V1}${clean}`;
+  const clean = path.replace(/^\/+/, "");
+  return `${PROXY_BASE}/${clean}`;
+}
+
+let hadError = false;
+
+interface ApiEnvelope {
+  success?: boolean;
+  data?: unknown;
+  meta?: { total?: unknown };
+}
+
+async function fetchApiJson(path: string): Promise<ApiEnvelope | null> {
+  try {
+    const res = await fetch(apiUrl(path), { cache: "no-store" });
+    if (!res.ok) {
+      hadError = true;
+      console.error(`Failed to fetch ${path}: HTTP ${res.status}`);
+      return null;
+    }
+    return (await res.json()) as ApiEnvelope;
+  } catch (err) {
+    hadError = true;
+    console.error(`Failed to fetch ${path}:`, err);
+    return null;
+  }
 }
 
 async function fetchApiList<T>(path: string): Promise<T[]> {
-  try {
-    const res = await fetch(apiUrl(path), { cache: "no-store" });
-    if (!res.ok) return [];
-    const body = (await res.json()) as { success?: boolean; data?: unknown };
-    return Array.isArray(body.data) ? (body.data as T[]) : [];
-  } catch (err) {
-    console.error(`Failed to fetch ${path}:`, err);
-    return [];
-  }
+  const body = await fetchApiJson(path);
+  return Array.isArray(body?.data) ? (body.data as T[]) : [];
 }
 
 async function fetchApiTotal(path: string): Promise<number> {
-  try {
-    const res = await fetch(apiUrl(path), { cache: "no-store" });
-    if (!res.ok) return 0;
-    const body = (await res.json()) as { meta?: { total?: unknown } };
-    const total = Number(body.meta?.total);
-    return Number.isFinite(total) && total >= 0 ? total : 0;
-  } catch (err) {
-    console.error(`Failed to fetch ${path}:`, err);
-    return 0;
-  }
+  const body = await fetchApiJson(path);
+  const total = Number(body?.meta?.total ?? 0);
+  return Number.isFinite(total) && total >= 0 ? total : 0;
 }
 
 function categoryId(value: ApiProduct["category"]): string {
@@ -119,6 +131,7 @@ function prettySellerName(sellerId?: string): string {
 }
 
 export async function fetchHomeData(): Promise<HomeData> {
+  hadError = false;
   const [featuredRaw, trendingRaw, recentRaw, creators, reviews, categories, productTotal] =
     await Promise.all([
       fetchApiList<ApiProduct>("/products/featured"),
@@ -164,5 +177,6 @@ export async function fetchHomeData(): Promise<HomeData> {
       creators: creators.length,
       categories: activeCategories.length,
     },
+    error: hadError,
   };
 }
