@@ -22,6 +22,7 @@ import {
 } from "@/components/ProductCard";
 import { StaggerContainer, StaggerItem } from "@/components/SectionReveal";
 import { Navbar } from "@/components/Navbar";
+import { AiProductFinder } from "@/components/AiProductFinder";
 import type { Category, ProductView } from "@/lib/home-api";
 
 interface ProductsMeta {
@@ -377,6 +378,11 @@ function ExplorePageContent() {
               )}
             </div>
           </motion.div>
+
+          {/* AI Product Finder */}
+          <div className="mt-10">
+            <AiProductFinder />
+          </div>
 
           {/* Sticky filter bar */}
           <div className="sticky top-[73px] z-30 mt-10">

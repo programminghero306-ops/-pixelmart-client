@@ -40,6 +40,7 @@ import {
   StaggerItem,
 } from "@/components/SectionReveal";
 import { Navbar } from "@/components/Navbar";
+import { AiProductFinder } from "@/components/AiProductFinder";
 import {
   fetchHomeData,
   type FeaturedReview,
@@ -485,6 +486,11 @@ export default function HomePage() {
               </Link>
             </div>
             <CategoryStrip categories={data?.categories || []} loading={loading} />
+          </SectionReveal>
+
+          {/* AI Product Finder */}
+          <SectionReveal id="ai-finder">
+            <AiProductFinder />
           </SectionReveal>
 
           {/* 3. Featured Products — bento grid */}
