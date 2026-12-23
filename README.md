@@ -4,9 +4,8 @@ PixelMart is a premium digital marketplace web app (Next.js client) for discover
 
 ## Live URL
 
-- Client: [https://your-pixelmart-client-url.com](https://your-pixelmart-client-url.com)
-- API: [https://your-pixelmart-api-url.com](https://your-pixelmart-api-url.com)
-
+- Client:[https://pixelmart-client-sigma.vercel.app](https://pixelmart-client-sigma.vercel.app)
+- API: [https://pixelmart-server-80of.onrender.com](https://pixelmart-server-80of.onrender.com)
 ## Key Features
 
 - **Premium UI/UX**: Dark indigo theme, violet-to-cyan gradients, glassmorphism cards, rounded-3xl styling, Framer Motion animations, responsive mobile-first layout.
