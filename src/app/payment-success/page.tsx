@@ -43,9 +43,15 @@ function SuccessContent() {
   useEffect(() => {
     if (isPending) return;
     if (!session?.user) {
-      const next = `/payment-success${transactionId ? `?transactionId=${encodeURIComponent(transactionId)}` : ""}`;
-      router.replace(`/login?callbackUrl=${encodeURIComponent(next)}`);
-      return;
+      // If session is still loading or not established immediately after stripe redirect,
+      // wait a moment or check token before redirecting to login to prevent false redirects on mobile.
+      const timer = setTimeout(() => {
+        if (!session?.user) {
+          const next = `/payment-success${transactionId ? `?transactionId=${encodeURIComponent(transactionId)}` : ""}`;
+          router.replace(`/login?callbackUrl=${encodeURIComponent(next)}`);
+        }
+      }, 1500);
+      return () => clearTimeout(timer);
     }
     if (!transactionId) {
       setState({ status: "error", message: "Missing transaction ID." });

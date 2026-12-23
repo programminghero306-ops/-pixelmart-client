@@ -288,7 +288,9 @@ export default function ProductDetailsPage() {
       });
       const body = await res.json().catch(() => ({}));
       if (!res.ok) {
-        toast.error(body?.message || "Could not submit review");
+        const errDetail = body?.message || body?.error || JSON.stringify(body) || `HTTP error ${res.status}`;
+        console.error("Review submission error:", errDetail, "Status:", res.status);
+        toast.error(errDetail);
         return;
       }
       toast.success(isUpdate ? "Review updated" : "Review submitted");
@@ -317,7 +319,12 @@ export default function ProductDetailsPage() {
         headers: { Authorization: `Bearer ${token}` },
       });
       const body = await res.json().catch(() => ({}));
-      if (!res.ok) { toast.error(body?.message || "Could not delete review"); return; }
+      if (!res.ok) {
+        const errDetail = body?.message || body?.error || JSON.stringify(body) || `HTTP error ${res.status}`;
+        console.error("Review deletion error:", errDetail, "Status:", res.status);
+        toast.error(errDetail);
+        return;
+      }
       toast.success("Review deleted");
       setMyReviewId(null);
       setComment("");

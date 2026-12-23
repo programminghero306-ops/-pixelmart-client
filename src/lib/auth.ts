@@ -10,7 +10,28 @@ const db = client.db();
 export const auth = betterAuth({
   database: mongodbAdapter(db),
   secret: process.env.BETTER_AUTH_SECRET,
-  baseURL: process.env.BETTER_AUTH_URL,
+  baseURL: process.env.BETTER_AUTH_URL || "https://pixelmart-client-sigma.vercel.app",
+  trustedOrigins: [
+    "https://pixelmart-client-sigma.vercel.app",
+    "http://localhost:3000",
+    "http://127.0.0.1:3000",
+  ],
+  advanced: {
+    cookiePrefix: "pixelmart",
+    useSecureCookies: process.env.NODE_ENV === "production" || !!process.env.BETTER_AUTH_URL?.includes("https"),
+    crossSubDomainCookies: {
+      enabled: false,
+    },
+  },
+  cookies: {
+    sessionToken: {
+      attributes: {
+        sameSite: "lax",
+        secure: process.env.NODE_ENV === "production" || !!process.env.BETTER_AUTH_URL?.includes("https"),
+        httpOnly: true,
+      },
+    },
+  },
   emailAndPassword: {
     enabled: true,
     autoSignIn: false,
