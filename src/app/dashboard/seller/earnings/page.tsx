@@ -3,6 +3,8 @@
 import { useEffect, useMemo, useState } from "react";
 import { motion } from "framer-motion";
 import { ArrowDownRight, ChevronLeft, ChevronRight, DollarSign, Percent, Wallet } from "lucide-react";
+import { ExportCsvButton } from "@/components/ExportCsvButton";
+import { csvDate, todayIso, type CsvValue } from "@/lib/csv";
 import SellerShell from "../SellerShell";
 
 type SaleItem = {
@@ -92,6 +94,15 @@ export default function SellerEarningsPage() {
     for (let i = realStart; i <= end; i++) pages.push(i);
     return pages;
   }, [meta.page, meta.totalPages]);
+  const csvRows = useMemo<CsvValue[][]>(() => items.map((item) => [
+    csvDate(item.soldAt),
+    item.orderId,
+    item.name,
+    item.quantity,
+    Number(item.gross).toFixed(2),
+    Number(item.commission).toFixed(2),
+    Number(item.net).toFixed(2),
+  ]), [items]);
 
   return (
     <SellerShell title="Earnings">
@@ -122,9 +133,17 @@ export default function SellerEarningsPage() {
       </div>
 
       <div className="mt-10">
-        <div className="mb-5">
-          <h2 className="text-xl font-bold text-white">Earnings history</h2>
-          <p className="mt-1 text-sm text-slate-400">Per-item earnings from paid orders.</p>
+        <div className="mb-5 flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
+          <div>
+            <h2 className="text-xl font-bold text-white">Earnings history</h2>
+            <p className="mt-1 text-sm text-slate-400">Per-item earnings from paid orders.</p>
+          </div>
+          <ExportCsvButton
+            filename={`pixelmart-earnings-${todayIso()}.csv`}
+            headers={["Date", "Order ID", "Product", "Quantity", "Gross", "Commission", "Net"]}
+            rows={csvRows}
+            disabled={loading}
+          />
         </div>
         <div className="glass-card overflow-hidden rounded-3xl">
           {loading ? (

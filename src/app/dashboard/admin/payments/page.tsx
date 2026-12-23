@@ -3,6 +3,8 @@
 import { useEffect, useMemo, useState } from "react";
 import { motion } from "framer-motion";
 import { ChevronLeft, ChevronRight, CreditCard, Search } from "lucide-react";
+import { ExportCsvButton } from "@/components/ExportCsvButton";
+import { csvDate, todayIso, type CsvValue } from "@/lib/csv";
 import AdminShell from "../AdminShell";
 
 type Payment = { _id: string; orderId: string; buyerId: string; transactionId: string; gateway: string; amount: number; status: string; validatedAt?: string; createdAt?: string };
@@ -52,12 +54,30 @@ export default function AdminPaymentsPage() {
   }, [page, debounced, status]);
 
   const pageNumbers = useMemo(() => { const pages:number[]=[]; const start=Math.max(1,meta.page-2); const end=Math.min(meta.totalPages,start+4); const rs=Math.max(1,end-4); for(let i=rs;i<=end;i++) pages.push(i); return pages; }, [meta.page, meta.totalPages]);
+  const csvRows = useMemo<CsvValue[][]>(() => items.map((p) => [
+    p._id,
+    String(p.orderId ?? ""),
+    p.buyerId,
+    p.transactionId,
+    p.gateway,
+    Number(p.amount ?? 0).toFixed(2),
+    p.status,
+    csvDate(p.validatedAt || p.createdAt),
+  ]), [items]);
 
   return (
     <AdminShell title="Payments">
-      <motion.div initial={{opacity:0,y:10}} animate={{opacity:1,y:0}}>
-        <p className="text-slate-400">Track payment records and validation status.</p>
-      </motion.div>
+      <div className="flex flex-col gap-4 sm:flex-row sm:items-start sm:justify-between">
+        <motion.div initial={{opacity:0,y:10}} animate={{opacity:1,y:0}}>
+          <p className="text-slate-400">Track payment records and validation status.</p>
+        </motion.div>
+        <ExportCsvButton
+          filename={`pixelmart-payments-${todayIso()}.csv`}
+          headers={["Payment ID", "Order ID", "Buyer ID", "Transaction ID", "Gateway", "Amount", "Status", "Validated Date"]}
+          rows={csvRows}
+          disabled={loading}
+        />
+      </div>
 
       <div className="mt-6 glass-card rounded-3xl p-4 sm:p-5">
         <div className="flex flex-col gap-3 sm:flex-row">

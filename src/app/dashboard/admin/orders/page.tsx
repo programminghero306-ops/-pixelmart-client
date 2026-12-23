@@ -3,6 +3,8 @@
 import { useEffect, useMemo, useState } from "react";
 import { AnimatePresence, motion } from "framer-motion";
 import { ChevronLeft, ChevronRight, Eye, Search, ShoppingCart, X } from "lucide-react";
+import { ExportCsvButton } from "@/components/ExportCsvButton";
+import { csvDate, todayIso, type CsvValue } from "@/lib/csv";
 import AdminShell from "../AdminShell";
 
 type OrderItem = { productId: string; name: string; price: number; quantity: number; sellerId?: string };
@@ -56,12 +58,32 @@ export default function AdminOrdersPage() {
   }, [page, debounced, status]);
 
   const pageNumbers = useMemo(() => { const pages:number[]=[]; const start=Math.max(1,meta.page-2); const end=Math.min(meta.totalPages,start+4); const rs=Math.max(1,end-4); for(let i=rs;i<=end;i++) pages.push(i); return pages; }, [meta.page, meta.totalPages]);
+  const csvRows = useMemo<CsvValue[][]>(() => orders.map((o) => [
+    o._id,
+    o.buyerId,
+    csvDate(o.createdAt),
+    Number(o.subtotal ?? 0).toFixed(2),
+    Number(o.discount ?? 0).toFixed(2),
+    Number(o.totalAmount ?? 0).toFixed(2),
+    o.paymentStatus,
+    o.orderStatus,
+    o.transactionId || "",
+    (o.items || []).map((item) => `${item.name} x${item.quantity} (${Number(item.price).toFixed(2)})`).join("; "),
+  ]), [orders]);
 
   return (
     <AdminShell title="Orders">
-      <motion.div initial={{opacity:0,y:10}} animate={{opacity:1,y:0}}>
-        <p className="text-slate-400">View platform orders and payment verification status. Payment status is verified via Stripe (no manual override).</p>
-      </motion.div>
+      <div className="flex flex-col gap-4 sm:flex-row sm:items-start sm:justify-between">
+        <motion.div initial={{opacity:0,y:10}} animate={{opacity:1,y:0}}>
+          <p className="text-slate-400">View platform orders and payment verification status. Payment status is verified via Stripe (no manual override).</p>
+        </motion.div>
+        <ExportCsvButton
+          filename={`pixelmart-orders-${todayIso()}.csv`}
+          headers={["Order ID", "Buyer ID", "Date", "Subtotal", "Discount", "Total", "Payment Status", "Order Status", "Transaction ID", "Items"]}
+          rows={csvRows}
+          disabled={loading}
+        />
+      </div>
 
       <div className="mt-6 glass-card rounded-3xl p-4 sm:p-5">
         <div className="flex flex-col gap-3 sm:flex-row">

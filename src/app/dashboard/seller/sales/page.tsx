@@ -3,6 +3,8 @@
 import { useEffect, useMemo, useState } from "react";
 import { motion } from "framer-motion";
 import { ArrowDownRight, ChevronLeft, ChevronRight, DollarSign, Percent, ReceiptText, ShoppingCart } from "lucide-react";
+import { ExportCsvButton } from "@/components/ExportCsvButton";
+import { csvDate, todayIso, type CsvValue } from "@/lib/csv";
 import SellerShell from "../SellerShell";
 
 type SaleItem = {
@@ -106,12 +108,32 @@ export default function SellerSalesPage() {
     for (let i = realStart; i <= end; i++) pages.push(i);
     return pages;
   }, [meta.page, meta.totalPages]);
+  const csvRows = useMemo<CsvValue[][]>(() => items.map((item) => [
+    csvDate(item.soldAt),
+    item.orderId,
+    item.transactionId || "",
+    item.name,
+    item.productId,
+    item.quantity,
+    Number(item.price).toFixed(2),
+    Number(item.gross).toFixed(2),
+    Number(item.commission).toFixed(2),
+    Number(item.net).toFixed(2),
+  ]), [items]);
 
   return (
     <SellerShell title="Sales">
-      <motion.div initial={{ opacity: 0, y: 10 }} animate={{ opacity: 1, y: 0 }}>
-        <p className="text-slate-400">Track sold items, commissions, and your net earnings per sale.</p>
-      </motion.div>
+      <div className="flex flex-col gap-4 sm:flex-row sm:items-start sm:justify-between">
+        <motion.div initial={{ opacity: 0, y: 10 }} animate={{ opacity: 1, y: 0 }}>
+          <p className="text-slate-400">Track sold items, commissions, and your net earnings per sale.</p>
+        </motion.div>
+        <ExportCsvButton
+          filename={`pixelmart-sales-${todayIso()}.csv`}
+          headers={["Date", "Order ID", "Transaction ID", "Product", "Product ID", "Quantity", "Unit Price", "Gross", "Commission", "Net"]}
+          rows={csvRows}
+          disabled={loading}
+        />
+      </div>
 
       {error && <div className="mt-6 glass-card rounded-2xl border-amber-400/30 px-5 py-4 text-sm text-amber-200">{error}</div>}
 
