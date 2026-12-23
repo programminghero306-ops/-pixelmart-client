@@ -29,16 +29,29 @@ async function proxy(request: NextRequest, params: Promise<{ path: string[] }>) 
       headers,
       body,
       cache: "no-store",
+      redirect: "manual",
       signal: AbortSignal.timeout(20000),
     });
-    const text = await upstream.text();
-    return new Response(text, {
-      status: upstream.status,
-      headers: {
-        "Content-Type": upstream.headers.get("content-type") || "application/json; charset=utf-8",
-        "Cache-Control": "no-store",
-      },
-    });
+    const responseHeaders = new Headers();
+    for (const name of [
+      "content-type",
+      "content-disposition",
+      "location",
+      "x-content-type-options",
+    ]) {
+      const value = upstream.headers.get(name);
+      if (value) responseHeaders.set(name, value);
+    }
+    if (!responseHeaders.has("content-type") && upstream.status < 300) {
+      responseHeaders.set("Content-Type", "application/json; charset=utf-8");
+    }
+    responseHeaders.set("Cache-Control", upstream.headers.get("cache-control") || "no-store");
+
+    if (upstream.status >= 300 && upstream.status < 400) {
+      return new Response(null, { status: upstream.status, headers: responseHeaders });
+    }
+    const buffer = await upstream.arrayBuffer();
+    return new Response(buffer, { status: upstream.status, headers: responseHeaders });
   } catch (err) {
     console.error("API proxy failed:", target, err);
     return Response.json(

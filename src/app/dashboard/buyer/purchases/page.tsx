@@ -34,6 +34,17 @@ function fmtDate(v?: string) {
 }
 function money(n: number) { return `$${Number(n || 0).toFixed(2)}`; }
 
+function serverFilename(disposition: string): string | null {
+  const extended = disposition.match(/filename\*\s*=\s*UTF-8''([^;]+)/i);
+  if (extended?.[1]) {
+    try { return decodeURIComponent(extended[1].replace(/^"|"$/g, "").trim()); } catch { /* fall through */ }
+  }
+  const plain = disposition.match(/filename\s*=\s*(?:"([^"]+)"|([^;]+))/i);
+  const value = (plain?.[1] || plain?.[2] || "").trim();
+  if (!value) return null;
+  try { return decodeURIComponent(value); } catch { return value; }
+}
+
 function Badge({ value }: { value: string }) {
   const s = (value || "").toLowerCase();
   const cls =
@@ -138,9 +149,8 @@ export default function BuyerPurchasesPage() {
         const objectUrl = URL.createObjectURL(blob);
         const a = document.createElement("a");
         const disposition = res.headers.get("content-disposition") || "";
-        const match = disposition.match(/filename\*?=(?:UTF-8''|"?)([^";]+)/i);
-        const fallbackExt = contentType.includes("zip") ? ".zip" : "";
-        const safeName = (match?.[1] ? decodeURIComponent(match[1]) : `${name || "download"}${fallbackExt}`)
+        const fallbackExt = contentType.includes("pdf") ? ".pdf" : contentType.includes("zip") ? ".zip" : "";
+        const safeName = (serverFilename(disposition) || `${name || "download"}${fallbackExt}`)
           .replace(/[\\/:*?"<>|]+/g, "_")
           .trim();
         a.href = objectUrl;
@@ -149,7 +159,7 @@ export default function BuyerPurchasesPage() {
         a.click();
         a.remove();
         URL.revokeObjectURL(objectUrl);
-        toast.success(`Download started: ${name}`);
+        toast.success(`Download started: ${safeName || name}`);
         return;
       }
 
