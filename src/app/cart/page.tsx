@@ -5,7 +5,9 @@ import { useEffect, useState } from "react";
 import { motion, AnimatePresence } from "framer-motion";
 import { ArrowRight, ShoppingBag, ShoppingCart, Trash2, X } from "lucide-react";
 import { Navbar } from "@/components/Navbar";
+import { CouponField } from "@/components/CouponField";
 import { cartTotals, getCart, removeFromCart, type CartItem, CART_EVENT } from "@/lib/cart";
+import { couponTotals, useCoupon } from "@/lib/coupon";
 
 export default function CartPage() {
   const [items, setItems] = useState<CartItem[]>([]);
@@ -22,7 +24,9 @@ export default function CartPage() {
     };
   }, []);
 
+  const { coupon } = useCoupon();
   const { subtotal, discount, total } = cartTotals(items);
+  const { couponDiscount, finalTotal } = couponTotals(items, coupon?.discountPercent ?? 0);
 
   return (
     <div className="relative min-h-screen overflow-x-hidden bg-[#050510] text-slate-100">
@@ -127,9 +131,10 @@ export default function CartPage() {
                   </div>
                   <div className="border-t border-white/10 pt-3 flex items-center justify-between">
                     <span className="font-semibold text-white">Total</span>
-                    <span className="text-2xl font-extrabold text-white">${total.toFixed(2)}</span>
+                    <span className="text-2xl font-extrabold text-white">${finalTotal.toFixed(2)}</span>
                   </div>
                 </div>
+                <CouponField couponDiscount={couponDiscount} />
                 <p className="mt-4 text-xs text-slate-500">Taxes calculated at checkout where applicable. Digital delivery only.</p>
                 <Link
                   href="/checkout"

@@ -7,8 +7,10 @@ import { motion } from "framer-motion";
 import { ArrowLeft, Loader2, Lock, ShieldCheck, ShoppingBag } from "lucide-react";
 import toast from "react-hot-toast";
 import { Navbar } from "@/components/Navbar";
+import { CouponField } from "@/components/CouponField";
 import { useSession } from "@/lib/auth-client";
 import { cartTotals, clearCart, getCart, type CartItem, CART_EVENT } from "@/lib/cart";
+import { couponTotals, useCoupon } from "@/lib/coupon";
 
 async function getToken(): Promise<string | null> {
   try {
@@ -24,6 +26,7 @@ function CheckoutContent() {
   const router = useRouter();
   const searchParams = useSearchParams();
   const { data: session, isPending } = useSession();
+  const { coupon, clear: clearCoupon } = useCoupon();
   const [items, setItems] = useState<CartItem[]>([]);
   const [ready, setReady] = useState(false);
   const [submitting, setSubmitting] = useState(false);
@@ -43,6 +46,7 @@ function CheckoutContent() {
   }, [isPending, session, router, searchParams]);
 
   const { subtotal, discount, total } = cartTotals(items);
+  const { couponDiscount, finalTotal } = couponTotals(items, coupon?.discountPercent ?? 0);
 
   const handleCheckout = async () => {
     if (items.length === 0) {
@@ -64,7 +68,10 @@ function CheckoutContent() {
           "Content-Type": "application/json",
           Authorization: `Bearer ${token}`,
         },
-        body: JSON.stringify({ productIds: items.map((i) => i.productId) }),
+        body: JSON.stringify({
+          productIds: items.map((i) => i.productId),
+          ...(coupon?.code ? { couponCode: coupon.code } : {}),
+        }),
       });
       const body = await res.json().catch(() => ({}));
       if (!res.ok) {
@@ -78,6 +85,7 @@ function CheckoutContent() {
       }
       // Clear cart before leaving for Stripe (order is created)
       clearCart();
+      clearCoupon();
       window.location.href = url;
     } catch {
       toast.error("Could not start checkout. Please try again.");
@@ -168,9 +176,11 @@ function CheckoutContent() {
               </div>
               <div className="border-t border-white/10 pt-3 flex items-center justify-between">
                 <span className="font-semibold text-white">Total</span>
-                <span className="text-2xl font-extrabold text-white">${total.toFixed(2)}</span>
+                <span className="text-2xl font-extrabold text-white">${finalTotal.toFixed(2)}</span>
               </div>
             </div>
+
+            <CouponField couponDiscount={couponDiscount} />
 
             <motion.button
               type="button"
@@ -181,7 +191,7 @@ function CheckoutContent() {
               className="gradient-cta mt-6 flex w-full items-center justify-center gap-2 rounded-2xl px-5 py-3.5 text-sm font-semibold text-white disabled:cursor-not-allowed disabled:opacity-60"
             >
               {submitting ? <Loader2 className="h-4 w-4 animate-spin" /> : <Lock className="h-4 w-4" />}
-              {submitting ? "Redirecting to Stripe..." : `Pay $${total.toFixed(2)}`}
+              {submitting ? "Redirecting to Stripe..." : `Pay $${finalTotal.toFixed(2)}`}
             </motion.button>
 
             <p className="mt-4 text-center text-xs text-slate-500">

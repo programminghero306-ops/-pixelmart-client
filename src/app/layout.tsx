@@ -2,6 +2,7 @@ import type { Metadata } from "next";
 import { Inter } from "next/font/google";
 import "./globals.css";
 import { Toaster } from "react-hot-toast";
+import { CouponProvider } from "@/lib/coupon";
 import { WishlistProvider } from "@/lib/wishlist";
 
 const inter = Inter({ subsets: ["latin"], variable: "--font-inter" });
@@ -21,7 +22,9 @@ export default function RootLayout({
     <html lang="en">
       <body className={inter.className}>
         <Toaster position="top-right" />
-        <WishlistProvider>{children}</WishlistProvider>
+        <CouponProvider>
+          <WishlistProvider>{children}</WishlistProvider>
+        </CouponProvider>
       </body>
     </html>
   );
