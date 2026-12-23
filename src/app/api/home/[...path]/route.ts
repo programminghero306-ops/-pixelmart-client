@@ -8,26 +8,7 @@ const API_BASE = (
   "http://localhost:5000"
 ).replace(/\/+$/, "");
 
-async function fetchWithRetry(url: string, attempts = 2): Promise<Response> {
-  let lastError: unknown;
-  for (let i = 0; i < attempts; i += 1) {
-    try {
-      return await fetch(url, {
-        cache: "no-store",
-        signal: AbortSignal.timeout(15000),
-        headers: { Accept: "application/json" },
-      });
-    } catch (err) {
-      lastError = err;
-    }
-  }
-  throw lastError;
-}
-
-export async function GET(
-  request: NextRequest,
-  { params }: { params: Promise<{ path: string[] }> },
-) {
+async function proxy(request: NextRequest, params: Promise<{ path: string[] }>) {
   const { path } = await params;
   const segments = (path || []).filter(Boolean);
   // Guard against /api/v1 being passed twice.
@@ -35,21 +16,51 @@ export async function GET(
     segments[0] === "api" && segments[1] === "v1" ? segments.slice(2) : segments;
   const target = `${API_BASE}/api/v1/${cleanSegments.join("/")}${request.nextUrl.search}`;
 
+  const headers: Record<string, string> = { Accept: "application/json" };
+  const auth = request.headers.get("authorization");
+  if (auth) headers["Authorization"] = auth;
+  const contentType = request.headers.get("content-type");
+  if (contentType) headers["Content-Type"] = contentType;
+
+  let body: string | undefined;
+  if (!["GET", "HEAD"].includes(request.method)) {
+    body = await request.text();
+  }
+
   try {
-    const upstream = await fetchWithRetry(target);
+    const upstream = await fetch(target, {
+      method: request.method,
+      headers,
+      body,
+      cache: "no-store",
+      signal: AbortSignal.timeout(20000),
+    });
     const text = await upstream.text();
     return new Response(text, {
       status: upstream.status,
       headers: {
-        "Content-Type": "application/json; charset=utf-8",
+        "Content-Type": upstream.headers.get("content-type") || "application/json; charset=utf-8",
         "Cache-Control": "no-store",
       },
     });
   } catch (err) {
-    console.error("Home API proxy failed:", target, err);
+    console.error("API proxy failed:", target, err);
     return Response.json(
       { success: false, message: "Unable to reach the PixelMart API" },
       { status: 502 },
     );
   }
+}
+
+export async function GET(request: NextRequest, ctx: { params: Promise<{ path: string[] }> }) {
+  return proxy(request, ctx.params);
+}
+export async function POST(request: NextRequest, ctx: { params: Promise<{ path: string[] }> }) {
+  return proxy(request, ctx.params);
+}
+export async function PATCH(request: NextRequest, ctx: { params: Promise<{ path: string[] }> }) {
+  return proxy(request, ctx.params);
+}
+export async function DELETE(request: NextRequest, ctx: { params: Promise<{ path: string[] }> }) {
+  return proxy(request, ctx.params);
 }

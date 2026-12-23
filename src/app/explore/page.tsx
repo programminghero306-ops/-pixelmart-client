@@ -21,6 +21,7 @@ import {
   ProductCardSkeleton,
 } from "@/components/ProductCard";
 import { StaggerContainer, StaggerItem } from "@/components/SectionReveal";
+import { Navbar } from "@/components/Navbar";
 import type { Category, ProductView } from "@/lib/home-api";
 
 interface ProductsMeta {
@@ -118,36 +119,6 @@ function AmbientBackground() {
       <div className="absolute right-[-120px] top-[200px] h-[420px] w-[420px] rounded-full bg-cyan-500/15 blur-[130px]" />
       <div className="absolute left-[35%] top-[700px] h-[500px] w-[500px] rounded-full bg-fuchsia-600/10 blur-[150px]" />
     </div>
-  );
-}
-
-function Navbar() {
-  return (
-    <header className="sticky top-0 z-40 border-b border-white/10 bg-[#060612]/70 backdrop-blur-2xl">
-      <div className="mx-auto flex max-w-7xl items-center justify-between px-4 py-4 sm:px-6 lg:px-8">
-        <Link href="/" className="flex items-center gap-2.5 text-xl font-extrabold tracking-tight text-white">
-          <span className="gradient-cta flex h-9 w-9 items-center justify-center rounded-xl">
-            <Sparkles className="h-5 w-5 text-white" />
-          </span>
-          Pixel<span className="text-gradient">Mart</span>
-        </Link>
-        <nav className="hidden items-center gap-8 text-sm font-medium text-slate-300 md:flex">
-          <Link href="/explore" className="text-white">Explore</Link>
-          <Link href="/#featured-creators" className="transition-colors hover:text-white">Creators</Link>
-          <Link href="/#how-it-works" className="transition-colors hover:text-white">How It Works</Link>
-        </nav>
-        <div className="flex items-center gap-3">
-          <Link href="/login" className="text-sm font-semibold text-slate-200 transition-colors hover:text-white">
-            Log in
-          </Link>
-          <motion.div whileHover={{ scale: 1.04 }} whileTap={{ scale: 0.96 }}>
-            <Link href="/register" className="gradient-cta rounded-xl px-4 py-2 text-sm font-semibold text-white">
-              Get Started
-            </Link>
-          </motion.div>
-        </div>
-      </div>
-    </header>
   );
 }
 

@@ -1,14 +1,23 @@
 "use client";
 
-import { useState } from "react";
-import { useRouter } from "next/navigation";
+import { Suspense, useState } from "react";
+import { useRouter, useSearchParams } from "next/navigation";
 import Link from "next/link";
 import { Eye, EyeOff } from "lucide-react";
 import { signIn } from "../../lib/auth-client";
 import toast from "react-hot-toast";
 
-export default function LoginPage() {
+function safeCallbackUrl(value: string | null): string | null {
+  if (!value) return null;
+  if (!value.startsWith("/")) return null;
+  if (value.startsWith("//")) return null;
+  return value;
+}
+
+function LoginPageContent() {
   const router = useRouter();
+  const searchParams = useSearchParams();
+  const callbackUrl = safeCallbackUrl(searchParams.get("callbackUrl") || searchParams.get("callbackURL"));
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
   const [showPassword, setShowPassword] = useState(false);
@@ -28,6 +37,11 @@ export default function LoginPage() {
         toast.error(error.message || "Invalid email or password");
       } else {
         toast.success("Login successful!");
+        if (callbackUrl) {
+          router.push(callbackUrl);
+          router.refresh();
+          return;
+        }
         const user = data?.user as any;
         const role = user?.role || "buyer";
         if (role === "admin") {
@@ -49,7 +63,7 @@ export default function LoginPage() {
     try {
       await signIn.social({
         provider: "google",
-        callbackURL: "/dashboard",
+        callbackURL: callbackUrl || "/dashboard",
       });
     } catch (err: any) {
       toast.error(err.message || "Google login failed");
@@ -138,7 +152,7 @@ export default function LoginPage() {
 
           <div className="text-center text-sm">
             <span className="text-gray-600">Don't have an account? </span>
-            <Link href="/register" className="font-medium text-indigo-600 hover:text-indigo-500">
+            <Link href={callbackUrl ? `/register?callbackUrl=${encodeURIComponent(callbackUrl)}` : "/register"} className="font-medium text-indigo-600 hover:text-indigo-500">
               Register
             </Link>
           </div>
@@ -148,3 +162,12 @@ export default function LoginPage() {
   );
 }
 
+
+
+export default function LoginPage() {
+  return (
+    <Suspense fallback={<div className="min-h-screen flex items-center justify-center bg-gray-50"><div className="text-sm text-gray-500">Loading...</div></div>}>
+      <LoginPageContent />
+    </Suspense>
+  );
+}
