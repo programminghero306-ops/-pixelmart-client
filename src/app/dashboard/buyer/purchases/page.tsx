@@ -120,15 +120,59 @@ export default function BuyerPurchasesPage() {
     setDownloading(productId);
     try {
       const token = await getToken();
-      if (!token) { toast.error("Please log in again."); return; }
+      if (!token) {
+        toast.error("Please log in again.");
+        return;
+      }
+
       const res = await fetch(`/api/home/downloads/${encodeURIComponent(productId)}`, {
         headers: { Authorization: `Bearer ${token}` },
         cache: "no-store",
       });
+
+      const contentType = res.headers.get("content-type") || "";
+
+      // If the API streams a file/blob directly, download it.
+      if (res.ok && !contentType.includes("application/json")) {
+        const blob = await res.blob();
+        const objectUrl = URL.createObjectURL(blob);
+        const a = document.createElement("a");
+        const disposition = res.headers.get("content-disposition") || "";
+        const match = disposition.match(/filename\*?=(?:UTF-8''|"?)([^";]+)/i);
+        const fallbackExt = contentType.includes("zip") ? ".zip" : "";
+        const safeName = (match?.[1] ? decodeURIComponent(match[1]) : `${name || "download"}${fallbackExt}`)
+          .replace(/[\\/:*?"<>|]+/g, "_")
+          .trim();
+        a.href = objectUrl;
+        a.download = safeName || "download";
+        document.body.appendChild(a);
+        a.click();
+        a.remove();
+        URL.revokeObjectURL(objectUrl);
+        toast.success(`Download started: ${name}`);
+        return;
+      }
+
       const body = await res.json().catch(() => ({}));
-      if (!res.ok) { toast.error(body?.message || "Could not prepare download."); return; }
+      if (!res.ok) {
+        toast.error(body?.message || "Could not prepare download.");
+        return;
+      }
+
       const url = body?.data?.downloadUrl;
-      if (!url || typeof url !== "string") { toast.error("Download URL not available."); return; }
+      if (typeof url !== "string" || !url.trim()) {
+        toast.error("Download URL not available.");
+        return;
+      }
+
+      // Only open absolute http(s) URLs. Never navigate to relative/local file paths.
+      const isAbsoluteHttpUrl = /^https?:\/\//i.test(url);
+      if (!isAbsoluteHttpUrl) {
+        console.error("Blocked non-absolute download URL from API:", url);
+        toast.error("Download link is invalid. Please contact support.");
+        return;
+      }
+
       window.open(url, "_blank", "noopener,noreferrer");
       toast.success(`Download ready: ${name}`);
     } catch {

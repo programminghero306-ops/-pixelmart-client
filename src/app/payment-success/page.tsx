@@ -8,9 +8,19 @@ import { ArrowRight, CheckCircle2, Download, Loader2, Package, XCircle } from "l
 import { Navbar } from "@/components/Navbar";
 import { useSession } from "@/lib/auth-client";
 
+type OrderSummary = {
+  _id?: string;
+  totalAmount?: number;
+  subtotal?: number;
+  discount?: number;
+  paymentStatus?: string;
+  orderStatus?: string;
+  items?: Array<{ name: string; price: number; quantity: number }>;
+};
+
 type VerifyState =
   | { status: "loading" }
-  | { status: "success"; message: string; orderId?: string }
+  | { status: "success"; message: string; orderId?: string; order?: OrderSummary }
   | { status: "error"; message: string };
 
 async function getToken(): Promise<string | null> {
@@ -62,13 +72,36 @@ function SuccessContent() {
         }
         const paid = body?.data?.paid === true || body?.data?.alreadyVerified === true || body?.data?.order?.paymentStatus === "paid";
         if (paid) {
+          const order = body?.data?.order;
           setState({
             status: "success",
-            message: body?.data?.alreadyVerified ? "Your payment was already verified." : "Your payment was verified successfully.",
-            orderId: body?.data?.order?._id,
+            message: body?.data?.alreadyVerified
+              ? "Your payment was already verified."
+              : "Your payment was verified successfully.",
+            orderId: order?._id,
+            order: order
+              ? {
+                  _id: order._id,
+                  totalAmount: order.totalAmount,
+                  subtotal: order.subtotal,
+                  discount: order.discount,
+                  paymentStatus: order.paymentStatus,
+                  orderStatus: order.orderStatus,
+                  items: Array.isArray(order.items)
+                    ? order.items.map((it: any) => ({
+                        name: String(it?.name || "Product"),
+                        price: Number(it?.price || 0),
+                        quantity: Number(it?.quantity || 1),
+                      }))
+                    : [],
+                }
+              : undefined,
           });
         } else {
-          setState({ status: "error", message: "Payment is not completed yet. If you were charged, please refresh in a moment." });
+          setState({
+            status: "error",
+            message: "Payment is not completed yet. If you were charged, please refresh in a moment.",
+          });
         }
       } catch {
         if (active) setState({ status: "error", message: "Could not verify payment. Please try again." });
@@ -102,22 +135,47 @@ function SuccessContent() {
               transition={{ type: "spring", stiffness: 260, damping: 18 }}
               className="mx-auto flex h-20 w-20 items-center justify-center rounded-full bg-emerald-500/15 ring-1 ring-emerald-400/30 shadow-[0_0_40px_rgba(16,185,129,0.25)]"
             >
-              <motion.div initial={{ pathLength: 0 }} animate={{ pathLength: 1 }}>
-                <CheckCircle2 className="h-10 w-10 text-emerald-300" />
-              </motion.div>
+              <CheckCircle2 className="h-10 w-10 text-emerald-300" />
             </motion.div>
             <motion.h1 initial={{ opacity: 0, y: 8 }} animate={{ opacity: 1, y: 0 }} transition={{ delay: 0.1 }} className="mt-6 text-3xl font-extrabold text-white sm:text-4xl">
               Payment successful
             </motion.h1>
             <p className="mt-3 text-slate-400">{state.message}</p>
-            {transactionId && (
-              <p className="mt-4 rounded-xl border border-white/10 bg-white/[0.03] px-4 py-3 text-xs text-slate-500 break-all">
-                Transaction: <span className="text-slate-300">{transactionId}</span>
-              </p>
-            )}
+
+            <div className="mt-6 rounded-2xl border border-white/10 bg-white/[0.03] p-5 text-left">
+              <p className="text-xs font-semibold uppercase tracking-[0.16em] text-slate-500">Order summary</p>
+              {transactionId && (
+                <p className="mt-3 text-xs text-slate-500 break-all">
+                  Transaction: <span className="text-slate-300">{transactionId}</span>
+                </p>
+              )}
+              {state.order?._id && (
+                <p className="mt-1 text-xs text-slate-500 break-all">
+                  Order ID: <span className="text-slate-300">{state.order._id}</span>
+                </p>
+              )}
+              {state.order?.items && state.order.items.length > 0 ? (
+                <div className="mt-4 space-y-3">
+                  {state.order.items.map((item, idx) => (
+                    <div key={`${item.name}-${idx}`} className="flex items-center justify-between gap-4 text-sm">
+                      <span className="min-w-0 truncate text-slate-300">
+                        {item.name} <span className="text-slate-500">x{item.quantity}</span>
+                      </span>
+                      <span className="shrink-0 font-medium text-white">${(item.price * item.quantity).toFixed(2)}</span>
+                    </div>
+                  ))}
+                  <div className="border-t border-white/10 pt-3 flex items-center justify-between gap-4 text-sm">
+                    <span className="font-semibold text-white">Total</span>
+                    <span className="font-bold text-emerald-300">${Number(state.order.totalAmount || 0).toFixed(2)}</span>
+                  </div>
+                </div>
+              ) : (
+                <p className="mt-4 text-sm text-slate-400">Your purchase has been verified. You can access your products from your purchases.</p>
+              )}
+            </div>
 
             <div className="mt-8 flex flex-col items-center justify-center gap-3 sm:flex-row">
-              <Link href="/dashboard/buyer" className="gradient-cta inline-flex items-center gap-2 rounded-xl px-6 py-3 text-sm font-semibold text-white">
+              <Link href="/dashboard/buyer/purchases" className="gradient-cta inline-flex items-center gap-2 rounded-xl px-6 py-3 text-sm font-semibold text-white">
                 <Download className="h-4 w-4" /> My Purchases
               </Link>
               <Link href="/explore" className="inline-flex items-center gap-2 rounded-xl border border-white/15 bg-white/[0.04] px-6 py-3 text-sm font-semibold text-white hover:bg-white/[0.08]">

@@ -298,7 +298,7 @@ export default function SellerDashboardPage() {
                 </div>
                 <p className="mt-4 font-semibold text-white">No product sales yet</p>
                 <p className="mt-1 text-sm text-slate-400">Your best sellers will show up here after purchases.</p>
-                <Link href="/dashboard/seller/add-product" className="gradient-cta mt-5 inline-flex items-center gap-2 rounded-xl px-4 py-2.5 text-sm font-semibold text-white">
+                <Link href="/dashboard/seller/products/add" className="gradient-cta mt-5 inline-flex items-center gap-2 rounded-xl px-4 py-2.5 text-sm font-semibold text-white">
                   Add a product <ArrowRight className="h-4 w-4" />
                 </Link>
               </div>

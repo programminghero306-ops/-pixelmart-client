@@ -4,7 +4,7 @@ import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
 import { useEffect, useState } from "react";
 import { motion, AnimatePresence } from "framer-motion";
-import { LayoutDashboard, LogOut, Menu, ShoppingBag, Sparkles, Star, User, X } from "lucide-react";
+import { Compass, Home, LayoutDashboard, LogOut, Menu, ShoppingBag, Sparkles, Star, User, X } from "lucide-react";
 import { useSession, signOut } from "@/lib/auth-client";
 
 const NAV = [
@@ -76,6 +76,27 @@ export default function BuyerShell({
           );
         })}
       </nav>
+      <div className="mx-3 mt-3 border-t border-white/10 pt-3">
+        <p className="px-4 pb-1.5 text-[10px] font-semibold uppercase tracking-[0.2em] text-slate-600">
+          Public site
+        </p>
+        <nav className="space-y-1.5">
+          <Link
+            href="/"
+            className="flex items-center gap-3 rounded-xl px-4 py-2.5 text-sm font-medium text-slate-400 transition hover:bg-white/[0.04] hover:text-white"
+          >
+            <Home className="h-[18px] w-[18px]" />
+            <span>Back to Home</span>
+          </Link>
+          <Link
+            href="/explore"
+            className="flex items-center gap-3 rounded-xl px-4 py-2.5 text-sm font-medium text-slate-400 transition hover:bg-white/[0.04] hover:text-white"
+          >
+            <Compass className="h-[18px] w-[18px]" />
+            <span>Explore Products</span>
+          </Link>
+        </nav>
+      </div>
       <div className="border-t border-white/10 p-4">
         <button
           onClick={() => signOut({ fetchOptions: { onSuccess: () => router.push("/login") } })}
