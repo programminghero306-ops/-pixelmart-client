@@ -26,6 +26,7 @@ import {
 import toast from "react-hot-toast";
 import { Navbar } from "@/components/Navbar";
 import { ProductCard, ProductCardSkeleton } from "@/components/ProductCard";
+import { WishlistButton } from "@/components/WishlistButton";
 import { StaggerContainer, StaggerItem } from "@/components/SectionReveal";
 import { useSession } from "@/lib/auth-client";
 import { addToCart } from "@/lib/cart";
@@ -529,6 +530,7 @@ export default function ProductDetailsPage() {
                   >
                     <ShoppingCart className="h-4 w-4 text-violet-300" /> Add to Cart
                   </motion.button>
+                  <WishlistButton productId={product._id} variant="panel" />
                 </div>
 
                 <div className="mt-6 space-y-3 border-t border-white/10 pt-5">

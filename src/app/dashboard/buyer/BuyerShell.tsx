@@ -4,12 +4,14 @@ import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
 import { useEffect, useState } from "react";
 import { motion, AnimatePresence } from "framer-motion";
-import { Compass, Home, LayoutDashboard, LogOut, Menu, ShoppingBag, Sparkles, Star, User, X } from "lucide-react";
+import { Compass, Heart, Home, LayoutDashboard, LogOut, Menu, ShoppingBag, Sparkles, Star, User, X } from "lucide-react";
 import { useSession, signOut } from "@/lib/auth-client";
+import { useWishlist } from "@/lib/wishlist";
 
 const NAV = [
   { href: "/dashboard/buyer", label: "Overview", icon: LayoutDashboard },
   { href: "/dashboard/buyer/purchases", label: "My Purchases", icon: ShoppingBag },
+  { href: "/dashboard/buyer/wishlist", label: "Wishlist", icon: Heart },
   { href: "/dashboard/buyer/reviews", label: "My Reviews", icon: Star },
   { href: "/dashboard/buyer/profile", label: "Profile", icon: User },
 ];
@@ -24,6 +26,7 @@ export default function BuyerShell({
   const router = useRouter();
   const pathname = usePathname();
   const { data: session, isPending } = useSession();
+  const { wishlist } = useWishlist();
   const [mobileOpen, setMobileOpen] = useState(false);
 
   useEffect(() => {
@@ -71,7 +74,14 @@ export default function BuyerShell({
             >
               <Icon className={`h-4.5 w-4.5 ${active ? "text-violet-300" : ""}`} />
               <span>{item.label}</span>
-              {active && <span className="ml-auto h-1.5 w-1.5 rounded-full bg-cyan-300 shadow-[0_0_10px_#22d3ee]" />}
+              {item.href === "/dashboard/buyer/wishlist" && wishlist.length > 0 && (
+                <span className="ml-auto inline-flex min-w-[22px] items-center justify-center rounded-full bg-gradient-to-r from-violet-500 to-fuchsia-500 px-1.5 py-0.5 text-[10px] font-bold text-white shadow-[0_0_12px_-2px_rgba(232,121,249,0.7)]">
+                  {wishlist.length}
+                </span>
+              )}
+              {active && (
+                <span className={`${item.href === "/dashboard/buyer/wishlist" && wishlist.length > 0 ? "" : "ml-auto"} h-1.5 w-1.5 rounded-full bg-cyan-300 shadow-[0_0_10px_#22d3ee]`} />
+              )}
             </Link>
           );
         })}

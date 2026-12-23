@@ -4,6 +4,7 @@ import Link from "next/link";
 import { motion } from "framer-motion";
 import { ArrowUpRight, Star } from "lucide-react";
 import type { ProductView } from "@/lib/home-api";
+import { WishlistButton } from "./WishlistButton";
 
 export type ProductCardVariant = "default" | "spotlight" | "wide" | "compact";
 
@@ -88,6 +89,8 @@ export function ProductCard({
           className="h-full w-full object-cover transition-transform duration-700 ease-out group-hover:scale-110"
         />
         <div className="pointer-events-none absolute inset-0 bg-gradient-to-t from-[#070716]/85 via-[#070716]/10 to-transparent" />
+
+        <WishlistButton productId={product._id} />
 
         <div className="absolute left-3.5 top-3.5 flex flex-wrap gap-1.5 sm:left-4 sm:top-4">
           <span className="rounded-full border border-white/15 bg-[#0a0a1c]/65 px-3 py-1 text-[10px] font-semibold uppercase tracking-widest text-violet-200 backdrop-blur-md">
