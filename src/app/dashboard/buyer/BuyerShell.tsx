@@ -11,7 +11,7 @@ const NAV = [
   { href: "/dashboard/buyer", label: "Overview", icon: LayoutDashboard },
   { href: "/dashboard/buyer/purchases", label: "My Purchases", icon: ShoppingBag },
   { href: "/dashboard/buyer/reviews", label: "My Reviews", icon: Star },
-  { href: "/profile", label: "Profile", icon: User },
+  { href: "/dashboard/buyer/profile", label: "Profile", icon: User },
 ];
 
 export default function BuyerShell({
