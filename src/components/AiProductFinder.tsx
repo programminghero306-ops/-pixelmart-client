@@ -295,9 +295,9 @@ export function AiProductFinder({ className = "" }: Props) {
             )}
             <StaggerContainer className="grid grid-cols-1 gap-6 sm:grid-cols-2 lg:grid-cols-3">
               {results.map((product) => (
-                <StaggerItem key={product._id}>
+                <StaggerItem key={product._id} className="h-full">
                   <div className="flex h-full flex-col">
-                    <ProductCard product={product} className="h-full" />
+                    <ProductCard product={product} className="flex-1" />
                     {product.reason && (
                       <div className="mt-3 rounded-2xl border border-violet-400/20 bg-violet-500/10 px-4 py-3 backdrop-blur-md">
                         <p className="flex items-start gap-2 text-xs leading-relaxed text-violet-100/90">

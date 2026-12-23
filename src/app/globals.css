@@ -3,17 +3,18 @@
 @tailwind utilities;
 
 :root {
-  --foreground-rgb: 0, 0, 0;
-  --background-rgb: 255, 255, 255;
+  --foreground-rgb: 226, 232, 240;
+  --background-rgb: 5, 5, 16;
+}
+
+html {
+  scroll-behavior: smooth;
 }
 
 body {
   color: rgb(var(--foreground-rgb));
   background: rgb(var(--background-rgb));
-}
-
-html {
-  scroll-behavior: smooth;
+  overflow-x: hidden;
 }
 
 @layer utilities {
