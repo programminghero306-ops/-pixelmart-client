@@ -1,35 +1,283 @@
 "use client";
 
-import { useSession } from "../../../lib/auth-client";
-import DashboardShell from "../DashboardShell";
+import { useEffect, useMemo, useState } from "react";
+import { motion } from "framer-motion";
+import {
+  BadgeCheck,
+  BarChart3,
+  DollarSign,
+  Package,
+  ShoppingCart,
+  Store,
+  Users,
+  UserRound,
+} from "lucide-react";
+import {
+  Area,
+  AreaChart,
+  Bar,
+  BarChart,
+  CartesianGrid,
+  Cell,
+  ResponsiveContainer,
+  Tooltip,
+  XAxis,
+  YAxis,
+} from "recharts";
+import AdminShell from "./AdminShell";
 
-export default function AdminDashboard() {
-  const { data: session } = useSession();
-  const user = session?.user as any;
+type AdminStats = {
+  totalUsers: number;
+  sellers: number;
+  buyers: number;
+  products: number;
+  pendingApprovals: number;
+  totalOrders: number;
+  verifiedGrossRevenue: number;
+  monthlySales: { month: string; sales: number; revenue: number }[];
+  registrationsByMonth: { month: string; users: number }[];
+  productsByCategory: { categoryId: string; category: string; slug: string; count: number }[];
+};
+
+async function getToken() {
+  try {
+    const res = await fetch("/api/auth/token", { credentials: "include" });
+    const body = await res.json().catch(() => ({}));
+    return typeof body?.token === "string" ? body.token : null;
+  } catch {
+    return null;
+  }
+}
+
+function monthLabel(m: string) {
+  const [y, mo] = m.split("-");
+  const d = new Date(Number(y), Number(mo) - 1, 1);
+  if (Number.isNaN(d.getTime())) return m;
+  return d.toLocaleDateString("en-US", { month: "short", year: "2-digit" });
+}
+function money(n: number) {
+  return `$${Number(n || 0).toFixed(2)}`;
+}
+
+const CAT_COLORS = ["#8b6dff", "#22d3ee", "#a78bfa", "#34d399", "#f59e0b", "#f472b6", "#60a5fa"];
+
+function SalesTooltip({ active, payload, label }: any) {
+  if (!active || !payload?.length) return null;
+  const p = payload[0]?.payload;
+  return (
+    <div className="rounded-xl border border-white/10 bg-[#0f1024]/95 px-4 py-3 text-xs shadow-xl backdrop-blur-xl">
+      <p className="font-semibold text-white">{monthLabel(String(label))}</p>
+      <p className="mt-1 text-cyan-200">Revenue: {money(Number(p?.revenue || 0))}</p>
+      <p className="mt-0.5 text-violet-200">Sales: {Number(p?.sales || 0)}</p>
+    </div>
+  );
+}
+function UsersTooltip({ active, payload, label }: any) {
+  if (!active || !payload?.length) return null;
+  const p = payload[0]?.payload;
+  return (
+    <div className="rounded-xl border border-white/10 bg-[#0f1024]/95 px-4 py-3 text-xs shadow-xl backdrop-blur-xl">
+      <p className="font-semibold text-white">{monthLabel(String(label))}</p>
+      <p className="mt-1 text-cyan-200">New users: {Number(p?.users || 0)}</p>
+    </div>
+  );
+}
+function CatTooltip({ active, payload }: any) {
+  if (!active || !payload?.length) return null;
+  const p = payload[0]?.payload;
+  return (
+    <div className="rounded-xl border border-white/10 bg-[#0f1024]/95 px-4 py-3 text-xs shadow-xl backdrop-blur-xl">
+      <p className="font-semibold text-white">{p?.category || "Category"}</p>
+      <p className="mt-1 text-violet-200">Products: {Number(p?.count || 0)}</p>
+    </div>
+  );
+}
+
+export default function AdminDashboardPage() {
+  const [stats, setStats] = useState<AdminStats | null>(null);
+  const [loading, setLoading] = useState(true);
+  const [error, setError] = useState<string | null>(null);
+
+  useEffect(() => {
+    let active = true;
+    (async () => {
+      setLoading(true);
+      setError(null);
+      try {
+        const token = await getToken();
+        if (!token) throw new Error("Please log in again.");
+        const res = await fetch("/api/home/admin/stats", {
+          headers: { Authorization: `Bearer ${token}` },
+          cache: "no-store",
+        });
+        const body = await res.json().catch(() => ({}));
+        if (!res.ok) throw new Error(body?.message || "Failed to load admin stats.");
+        if (!active) return;
+        const d = body?.data || {};
+        setStats({
+          totalUsers: Number(d.totalUsers) || 0,
+          sellers: Number(d.sellers) || 0,
+          buyers: Number(d.buyers) || 0,
+          products: Number(d.products) || 0,
+          pendingApprovals: Number(d.pendingApprovals) || 0,
+          totalOrders: Number(d.totalOrders) || 0,
+          verifiedGrossRevenue: Number(d.verifiedGrossRevenue) || 0,
+          monthlySales: Array.isArray(d.monthlySales) ? d.monthlySales : [],
+          registrationsByMonth: Array.isArray(d.registrationsByMonth) ? d.registrationsByMonth : [],
+          productsByCategory: Array.isArray(d.productsByCategory) ? d.productsByCategory : [],
+        });
+      } catch (e: any) {
+        if (active) setError(e?.message || "Failed to load admin stats.");
+      } finally {
+        if (active) setLoading(false);
+      }
+    })();
+    return () => { active = false; };
+  }, []);
+
+  const cards = [
+    { label: "Total users", value: stats?.totalUsers ?? 0, icon: Users, accent: "from-violet-500/25 to-violet-500/5", iconColor: "text-violet-300" },
+    { label: "Sellers", value: stats?.sellers ?? 0, icon: Store, accent: "from-cyan-500/25 to-cyan-500/5", iconColor: "text-cyan-300" },
+    { label: "Buyers", value: stats?.buyers ?? 0, icon: UserRound, accent: "from-blue-500/25 to-blue-500/5", iconColor: "text-blue-300" },
+    { label: "Total products", value: stats?.products ?? 0, icon: Package, accent: "from-fuchsia-500/25 to-fuchsia-500/5", iconColor: "text-fuchsia-300" },
+    { label: "Pending approvals", value: stats?.pendingApprovals ?? 0, icon: BadgeCheck, accent: "from-amber-500/25 to-amber-500/5", iconColor: "text-amber-300" },
+    { label: "Total orders", value: stats?.totalOrders ?? 0, icon: ShoppingCart, accent: "from-emerald-500/25 to-emerald-500/5", iconColor: "text-emerald-300" },
+    { label: "Verified gross revenue", value: money(stats?.verifiedGrossRevenue ?? 0), icon: DollarSign, accent: "from-green-500/25 to-green-500/5", iconColor: "text-green-300" },
+  ];
+
+  const monthlySales = useMemo(() => stats?.monthlySales || [], [stats]);
+  const registrations = useMemo(() => stats?.registrationsByMonth || [], [stats]);
+  const categories = useMemo(() => (stats?.productsByCategory || []).slice(0, 8), [stats]);
 
   return (
-    <DashboardShell allowedRole="admin">
-      <div className="space-y-6">
-        <h1 className="text-3xl font-bold text-gray-900">Admin Dashboard</h1>
-        <div className="bg-white p-6 rounded-lg shadow-sm border border-gray-200">
-          <h2 className="text-xl font-semibold mb-2">Welcome, {user?.name}!</h2>
-          <p className="text-gray-600">You have full administrative access to PixelMart.</p>
-          <div className="mt-4 grid grid-cols-1 md:grid-cols-3 gap-4">
-            <div className="bg-indigo-50 p-4 rounded-md">
-              <h3 className="font-medium text-indigo-900">Total Users</h3>
-              <p className="text-2xl font-bold text-indigo-600 mt-1">--</p>
-            </div>
-            <div className="bg-green-50 p-4 rounded-md">
-              <h3 className="font-medium text-green-900">Total Products</h3>
-              <p className="text-2xl font-bold text-green-600 mt-1">--</p>
-            </div>
-            <div className="bg-yellow-50 p-4 rounded-md">
-              <h3 className="font-medium text-yellow-900">Pending Seller Applications</h3>
-              <p className="text-2xl font-bold text-yellow-600 mt-1">--</p>
-            </div>
-          </div>
+    <AdminShell title="Overview">
+      <motion.div initial={{ opacity: 0, y: 12 }} animate={{ opacity: 1, y: 0 }}>
+        <p className="text-slate-400">Platform-wide performance, growth, and catalog distribution.</p>
+      </motion.div>
+
+      {error && <div className="mt-6 glass-card rounded-2xl border-amber-400/30 px-5 py-4 text-sm text-amber-200">{error}</div>}
+
+      <div className="mt-8 grid gap-5 sm:grid-cols-2 xl:grid-cols-4">
+        {cards.map((card, i) => {
+          const Icon = card.icon;
+          return (
+            <motion.div key={card.label} initial={{ opacity: 0, y: 16 }} animate={{ opacity: 1, y: 0 }} transition={{ delay: i * 0.03 }} className="glass-card rounded-3xl p-5">
+              <div className="flex items-start justify-between gap-4">
+                <div>
+                  <p className="text-sm text-slate-400">{card.label}</p>
+                  {loading ? <div className="mt-3 h-8 w-20 animate-pulse rounded-lg bg-white/10" /> : <p className="mt-2 text-3xl font-extrabold text-white">{card.value}</p>}
+                </div>
+                <div className={`flex h-11 w-11 items-center justify-center rounded-2xl bg-gradient-to-br ${card.accent} ${card.iconColor} ring-1 ring-white/10`}>
+                  <Icon className="h-5 w-5" />
+                </div>
+              </div>
+            </motion.div>
+          );
+        })}
+      </div>
+
+      <div className="mt-10 grid gap-6 xl:grid-cols-2">
+        <ChartCard title="Monthly sales & revenue" subtitle="Paid orders across the platform." loading={loading} empty={monthlySales.length === 0} emptyText="Sales data will appear after paid orders.">
+          <ResponsiveContainer width="100%" height="100%">
+            <AreaChart data={monthlySales} margin={{ top: 10, right: 10, left: -10, bottom: 0 }}>
+              <defs>
+                <linearGradient id="adminRevFill" x1="0" y1="0" x2="0" y2="1">
+                  <stop offset="0%" stopColor="#7c5cff" stopOpacity={0.45} />
+                  <stop offset="100%" stopColor="#22d3ee" stopOpacity={0.02} />
+                </linearGradient>
+                <linearGradient id="adminRevStroke" x1="0" y1="0" x2="1" y2="0">
+                  <stop offset="0%" stopColor="#8b6dff" />
+                  <stop offset="100%" stopColor="#22d3ee" />
+                </linearGradient>
+              </defs>
+              <CartesianGrid stroke="rgba(255,255,255,0.06)" vertical={false} />
+              <XAxis dataKey="month" tickFormatter={monthLabel} tick={{ fill: "#94a3b8", fontSize: 12 }} axisLine={false} tickLine={false} />
+              <YAxis tick={{ fill: "#94a3b8", fontSize: 12 }} axisLine={false} tickLine={false} tickFormatter={(v) => `$${v}`} />
+              <Tooltip content={<SalesTooltip />} cursor={{ stroke: "rgba(139,109,255,0.25)" }} />
+              <Area type="monotone" dataKey="revenue" stroke="url(#adminRevStroke)" strokeWidth={2.5} fill="url(#adminRevFill)" activeDot={{ r: 5, fill: "#22d3ee", stroke: "#0b0b1a", strokeWidth: 2 }} />
+            </AreaChart>
+          </ResponsiveContainer>
+        </ChartCard>
+
+        <ChartCard title="User registrations" subtitle="New users registered per month." loading={loading} empty={registrations.length === 0} emptyText="Registration data will appear as users sign up.">
+          <ResponsiveContainer width="100%" height="100%">
+            <BarChart data={registrations} margin={{ top: 10, right: 10, left: -10, bottom: 0 }}>
+              <defs>
+                <linearGradient id="userBar" x1="0" y1="0" x2="0" y2="1">
+                  <stop offset="0%" stopColor="#22d3ee" stopOpacity={0.9} />
+                  <stop offset="100%" stopColor="#7c5cff" stopOpacity={0.45} />
+                </linearGradient>
+              </defs>
+              <CartesianGrid stroke="rgba(255,255,255,0.06)" vertical={false} />
+              <XAxis dataKey="month" tickFormatter={monthLabel} tick={{ fill: "#94a3b8", fontSize: 12 }} axisLine={false} tickLine={false} />
+              <YAxis tick={{ fill: "#94a3b8", fontSize: 12 }} axisLine={false} tickLine={false} allowDecimals={false} />
+              <Tooltip content={<UsersTooltip />} cursor={{ fill: "rgba(255,255,255,0.04)" }} />
+              <Bar dataKey="users" fill="url(#userBar)" radius={[8, 8, 0, 0]} maxBarSize={48} />
+            </BarChart>
+          </ResponsiveContainer>
+        </ChartCard>
+      </div>
+
+      <div className="mt-6">
+        <ChartCard title="Category distribution" subtitle="Products per category." loading={loading} empty={categories.length === 0} emptyText="Category data will appear when products are added.">
+          <ResponsiveContainer width="100%" height="100%">
+            <BarChart data={categories} margin={{ top: 10, right: 10, left: -10, bottom: 0 }}>
+              <CartesianGrid stroke="rgba(255,255,255,0.06)" vertical={false} />
+              <XAxis dataKey="category" tick={{ fill: "#94a3b8", fontSize: 12 }} axisLine={false} tickLine={false} interval={0} />
+              <YAxis tick={{ fill: "#94a3b8", fontSize: 12 }} axisLine={false} tickLine={false} allowDecimals={false} />
+              <Tooltip content={<CatTooltip />} cursor={{ fill: "rgba(255,255,255,0.04)" }} />
+              <Bar dataKey="count" radius={[8, 8, 0, 0]} maxBarSize={56}>
+                {categories.map((_, i) => <Cell key={i} fill={CAT_COLORS[i % CAT_COLORS.length]} />)}
+              </Bar>
+            </BarChart>
+          </ResponsiveContainer>
+        </ChartCard>
+      </div>
+    </AdminShell>
+  );
+}
+
+function ChartCard({
+  title,
+  subtitle,
+  loading,
+  empty,
+  emptyText,
+  children,
+}: {
+  title: string;
+  subtitle: string;
+  loading: boolean;
+  empty: boolean;
+  emptyText: string;
+  children: React.ReactNode;
+}) {
+  return (
+    <motion.div initial={{ opacity: 0, y: 16 }} animate={{ opacity: 1, y: 0 }} transition={{ delay: 0.1 }} className="glass-card rounded-3xl p-5 sm:p-6">
+      <div className="flex items-start justify-between gap-4">
+        <div>
+          <h2 className="text-xl font-bold text-white">{title}</h2>
+          <p className="mt-1 text-sm text-slate-400">{subtitle}</p>
+        </div>
+        <div className="flex h-10 w-10 items-center justify-center rounded-xl bg-violet-500/10 text-violet-300 ring-1 ring-violet-400/20">
+          <BarChart3 className="h-5 w-5" />
         </div>
       </div>
-    </DashboardShell>
+      <div className="mt-6 h-[320px]">
+        {loading ? (
+          <div className="h-full w-full animate-pulse rounded-2xl bg-white/[0.05]" />
+        ) : empty ? (
+          <div className="flex h-full flex-col items-center justify-center rounded-2xl border border-dashed border-white/10 bg-white/[0.02] text-center">
+            <div className="flex h-12 w-12 items-center justify-center rounded-xl bg-violet-500/10 text-violet-300">
+              <BarChart3 className="h-6 w-6" />
+            </div>
+            <p className="mt-4 font-semibold text-white">No data yet</p>
+            <p className="mt-1 max-w-xs text-sm text-slate-400">{emptyText}</p>
+          </div>
+        ) : (
+          children
+        )}
+      </div>
+    </motion.div>
   );
 }
