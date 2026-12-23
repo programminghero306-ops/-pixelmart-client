@@ -11,15 +11,15 @@ export default function DashboardRedirect() {
   useEffect(() => {
     if (!isPending) {
       if (!session) {
-        router.push("/login");
+        router.replace("/login?callbackUrl=%2Fdashboard");
       } else {
         const role = (session.user as any)?.role || "buyer";
         if (role === "admin") {
-          router.push("/dashboard/admin");
+          router.replace("/dashboard/admin");
         } else if (role === "seller") {
-          router.push("/dashboard/seller");
+          router.replace("/dashboard/seller");
         } else {
-          router.push("/dashboard/buyer");
+          router.replace("/dashboard/buyer");
         }
       }
     }

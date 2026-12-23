@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect, ReactNode } from "react";
-import { useRouter } from "next/navigation";
+import { usePathname, useRouter } from "next/navigation";
 import { useSession, signOut } from "../../lib/auth-client";
 
 interface DashboardShellProps {
@@ -14,16 +14,22 @@ export default function DashboardShell({
   allowedRole,
 }: DashboardShellProps) {
   const router = useRouter();
+  const pathname = usePathname();
   const { data: session, isPending } = useSession();
 
   useEffect(() => {
-    if (!isPending && session && allowedRole) {
+    if (isPending) return;
+    if (!session) {
+      router.replace(`/login?callbackUrl=${encodeURIComponent(pathname || "/dashboard")}`);
+      return;
+    }
+    if (allowedRole) {
       const role = (session.user as any)?.role || "buyer";
       if (role !== allowedRole) {
-        router.push(`/dashboard/${role}`);
+        router.replace("/unauthorized");
       }
     }
-  }, [session, isPending, allowedRole, router]);
+  }, [session, isPending, allowedRole, router, pathname]);
 
   if (isPending) {
     return (
@@ -37,7 +43,14 @@ export default function DashboardShell({
   }
 
   if (!session) {
-    return null;
+    return (
+      <div className="min-h-screen flex items-center justify-center bg-gray-50">
+        <div className="text-center">
+          <div className="animate-spin rounded-full h-12 w-12 border-b-2 border-indigo-600 mx-auto"></div>
+          <p className="mt-4 text-gray-600">Redirecting to login...</p>
+        </div>
+      </div>
+    );
   }
 
   const user = session.user as any;
