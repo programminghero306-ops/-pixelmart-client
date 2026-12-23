@@ -3,7 +3,9 @@
 import Link from "next/link";
 import { motion } from "framer-motion";
 import { ArrowUpRight, Star } from "lucide-react";
+import { useCompare } from "@/lib/compare";
 import type { ProductView } from "@/lib/home-api";
+import { CompareButton } from "./CompareButton";
 import { WishlistButton } from "./WishlistButton";
 
 export type ProductCardVariant = "default" | "spotlight" | "wide" | "compact";
@@ -61,6 +63,8 @@ export function ProductCard({
   const isSpotlight = variant === "spotlight";
   const isWide = variant === "wide";
   const isCompact = variant === "compact";
+  const { isSelected } = useCompare();
+  const comparing = isSelected(product._id);
 
   return (
     <motion.article
@@ -69,6 +73,10 @@ export function ProductCard({
       transition={{ duration: 0.28, ease: [0.22, 1, 0.36, 1] }}
       className={`glass-card glass-glow group relative flex h-full overflow-hidden rounded-3xl ${
         isWide ? "flex-col lg:flex-row" : "flex-col"
+      } ${
+        comparing
+          ? "ring-2 ring-violet-400/60 shadow-[0_0_42px_-12px_rgba(139,92,246,0.85),0_0_28px_-14px_rgba(34,211,238,0.65)]"
+          : ""
       } ${className}`}
     >
       <div
@@ -171,15 +179,18 @@ export function ProductCard({
             )}
           </div>
 
-          <motion.div whileHover={{ scale: 1.04 }} whileTap={{ scale: 0.96 }}>
-            <Link
-              href={detailsHref}
-              className="inline-flex items-center gap-1.5 rounded-xl border border-violet-400/35 bg-violet-500/15 px-3.5 py-2 text-xs font-semibold text-violet-100 transition-colors hover:border-cyan-300/45 hover:bg-violet-500/25"
-            >
-              View Details
-              <ArrowUpRight className="h-3.5 w-3.5 text-cyan-300" />
-            </Link>
-          </motion.div>
+          <div className="flex flex-wrap items-center justify-end gap-2">
+            <CompareButton product={product} />
+            <motion.div whileHover={{ scale: 1.04 }} whileTap={{ scale: 0.96 }}>
+              <Link
+                href={detailsHref}
+                className="inline-flex items-center gap-1.5 rounded-xl border border-violet-400/35 bg-violet-500/15 px-3.5 py-2 text-xs font-semibold text-violet-100 transition-colors hover:border-cyan-300/45 hover:bg-violet-500/25"
+              >
+                View Details
+                <ArrowUpRight className="h-3.5 w-3.5 text-cyan-300" />
+              </Link>
+            </motion.div>
+          </div>
         </div>
       </div>
     </motion.article>

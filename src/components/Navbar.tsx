@@ -4,8 +4,9 @@ import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { useEffect, useState } from "react";
 import { motion } from "framer-motion";
-import { ShoppingCart, Sparkles } from "lucide-react";
+import { GitCompareArrows, ShoppingCart, Sparkles } from "lucide-react";
 import { CART_EVENT, getCartCount } from "@/lib/cart";
+import { useCompare } from "@/lib/compare";
 
 const NAV_LINKS = [
   { href: "/explore", label: "Explore" },
@@ -15,6 +16,7 @@ const NAV_LINKS = [
 
 export function Navbar() {
   const pathname = usePathname();
+  const { items: compareItems } = useCompare();
   const [cartCount, setCartCount] = useState(0);
 
   useEffect(() => {
@@ -54,6 +56,24 @@ export function Navbar() {
         </nav>
 
         <div className="flex items-center gap-3">
+          <Link
+            href="/compare"
+            className={`relative inline-flex h-10 w-10 items-center justify-center rounded-xl border bg-white/[0.04] transition hover:border-violet-400/40 hover:bg-white/[0.08] hover:text-white ${
+              pathname === "/compare"
+                ? "border-violet-400/50 text-white"
+                : "border-white/10 text-slate-200"
+            }`}
+            aria-label={`Compare${compareItems.length > 0 ? `, ${compareItems.length} selected` : ""}`}
+            title="Compare products"
+          >
+            <GitCompareArrows className="h-4.5 w-4.5" />
+            {compareItems.length > 0 && (
+              <span className="absolute -right-1.5 -top-1.5 flex h-5 min-w-[1.25rem] items-center justify-center rounded-full bg-gradient-to-r from-violet-500 to-cyan-400 px-1 text-[10px] font-bold text-white shadow-[0_0_14px_rgba(124,92,255,0.7)]">
+                {compareItems.length}
+              </span>
+            )}
+          </Link>
+
           <Link
             href="/cart"
             className="relative inline-flex h-10 w-10 items-center justify-center rounded-xl border border-white/10 bg-white/[0.04] text-slate-200 transition hover:border-violet-400/40 hover:bg-white/[0.08] hover:text-white"

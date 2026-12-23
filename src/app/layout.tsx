@@ -2,6 +2,8 @@ import type { Metadata } from "next";
 import { Inter } from "next/font/google";
 import "./globals.css";
 import { Toaster } from "react-hot-toast";
+import { CompareBar } from "@/components/CompareBar";
+import { CompareProvider } from "@/lib/compare";
 import { CouponProvider } from "@/lib/coupon";
 import { WishlistProvider } from "@/lib/wishlist";
 
@@ -22,9 +24,12 @@ export default function RootLayout({
     <html lang="en">
       <body className={inter.className}>
         <Toaster position="top-right" />
-        <CouponProvider>
-          <WishlistProvider>{children}</WishlistProvider>
-        </CouponProvider>
+        <CompareProvider>
+          <CouponProvider>
+            <WishlistProvider>{children}</WishlistProvider>
+          </CouponProvider>
+          <CompareBar />
+        </CompareProvider>
       </body>
     </html>
   );
